@@ -34,7 +34,7 @@ func VerifyAssertion(assertion, clientData []byte, key *ecdsa.PublicKey, appID s
 	if err := cbor.Unmarshal(assertion, &obj); err != nil {
 		return 0, invalid(ErrMalformed, "assertion: %v", err)
 	}
-	data, err := authdata.Parse(obj.AuthenticatorData)
+	data, err := authdata.ParseHeader(obj.AuthenticatorData)
 	if err != nil {
 		return 0, invalid(ErrMalformed, "authenticator data: %v", err)
 	}
