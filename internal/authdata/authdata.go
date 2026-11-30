@@ -8,7 +8,7 @@ import (
 )
 
 // attestedFlag marks authenticator data that carries the key's AAGUID and
-// credential ID (attestations do, assertions don't).
+// credential ID. Assertions can set it too, without that data.
 const attestedFlag = 0x40
 
 // Data is parsed authenticator data.
@@ -26,9 +26,10 @@ type Data struct {
 	CredentialID []byte
 }
 
-// Parse reads b. Anything after the credential ID (the COSE key and
-// extensions) isn't needed and is ignored.
-func Parse(b []byte) (Data, error) {
+// ParseHeader reads the RP ID hash, flags and counter at the start of b,
+// all an assertion needs. Assertions can have the attested credential data
+// flag set without credential data following it, so the flag is ignored.
+func ParseHeader(b []byte) (Data, error) {
 	var d Data
 	if len(b) < 37 {
 		return d, errors.New("authenticator data shorter than 37 bytes")
@@ -36,8 +37,16 @@ func Parse(b []byte) (Data, error) {
 	copy(d.RPIDHash[:], b[:32])
 	d.Flags = b[32]
 	d.Counter = binary.BigEndian.Uint32(b[33:37])
-	if d.Flags&attestedFlag == 0 {
-		return d, nil
+	return d, nil
+}
+
+// Parse reads b, with the AAGUID and credential ID when the attested
+// credential data flag is set. Anything after the credential ID (the COSE
+// key and extensions) isn't needed and is ignored.
+func Parse(b []byte) (Data, error) {
+	d, err := ParseHeader(b)
+	if err != nil || d.Flags&attestedFlag == 0 {
+		return d, err
 	}
 	rest := b[37:]
 	if len(rest) < 18 {

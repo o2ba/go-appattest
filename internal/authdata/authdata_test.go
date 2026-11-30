@@ -16,6 +16,18 @@ func TestParseAssertion(t *testing.T) {
 	}
 }
 
+func TestParseHeaderIgnoresTheAttestedFlag(t *testing.T) {
+	b := append(bytes.Repeat([]byte{1}, 32), 0x40, 0, 0, 0, 5)
+	b = append(b, bytes.Repeat([]byte{0xff}, 20)...)
+	d, err := ParseHeader(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.RPIDHash[0] != 1 || d.Flags != 0x40 || d.Counter != 5 || d.CredentialID != nil {
+		t.Errorf("%+v", d)
+	}
+}
+
 func TestParseAttestation(t *testing.T) {
 	b := append(bytes.Repeat([]byte{1}, 32), 0x41, 0, 0, 0, 0)
 	b = append(b, "appattestdevelop"...)
